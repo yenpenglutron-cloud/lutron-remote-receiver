@@ -238,6 +238,7 @@
     OPTION_KEY = "lutron-remote-channel-options-v1",
     CHANNEL_NAME_KEY = "lutron-remote-channel-names-v1";
   const CALIBRATION_KEY = "lutron-remote-channel-calibrations-v1";
+  const CHANNEL_INACTIVE_MS = 6000;
   const state = {
     peer: null,
     connection: null,
@@ -252,6 +253,7 @@
     options: new Map(),
     channelNames: new Map(),
     calibrations: new Map(),
+    inactiveTimers: new Map(),
     logs: [],
     logger: null,
     editing: null,
@@ -511,6 +513,7 @@
     const oldConn = state.connection;
     state.peer = null;
     state.connection = null;
+    clearInactiveTimers();
     try {
       oldConn?.close();
     } catch {}
@@ -610,6 +613,23 @@
       retry();
     });
   }
+  function clearInactiveTimers() {
+    for (const timer of state.inactiveTimers.values()) clearTimeout(timer);
+    state.inactiveTimers.clear();
+  }
+  function scheduleInactiveRemoval(key) {
+    clearTimeout(state.inactiveTimers.get(key));
+    state.inactiveTimers.set(
+      key,
+      setTimeout(() => {
+        state.inactiveTimers.delete(key);
+        if (!state.readings.has(key)) return;
+        state.readings.delete(key);
+        state.stats.delete(key);
+        render();
+      }, CHANNEL_INACTIVE_MS),
+    );
+  }
   function receive(payload) {
     state.lastDataTime = Date.now();
     if (payload?.type !== "readings" || !Array.isArray(payload.readings))
@@ -638,6 +658,7 @@
         color,
         sourceIndex: state.sourceOrder.get(sourceKey),
       });
+      scheduleInactiveRemoval(key);
       optionFor(key);
       if (Number.isFinite(raw)) {
         const s = state.stats.get(key) || {
@@ -1117,6 +1138,7 @@
       state.logger = null;
       $("loggerToggle").textContent = t("start_record");
     }
+    clearInactiveTimers();
     state.readings.clear();
     state.sourceOrder.clear();
     state.stats.clear();
