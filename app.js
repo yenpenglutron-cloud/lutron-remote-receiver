@@ -238,7 +238,7 @@
     OPTION_KEY = "lutron-remote-channel-options-v1",
     CHANNEL_NAME_KEY = "lutron-remote-channel-names-v1";
   const CALIBRATION_KEY = "lutron-remote-channel-calibrations-v1";
-  const CHANNEL_INACTIVE_MS = 6000;
+  const CHANNEL_INACTIVE_MS = 8000;
   const state = {
     peer: null,
     connection: null,
@@ -1242,3 +1242,4 @@
     queueMicrotask(() => form.requestSubmit());
   }
 })();
+
